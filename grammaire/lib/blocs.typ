@@ -144,31 +144,26 @@
   ROLES.values().map(r => box[#box(width: 2.4mm, height: 2.4mm, radius: 0.6mm, fill: r.couleur, baseline: 0.3mm) #r.nom]).join(h(3mm))
 }
 
-// --- zone d'écriture ----------------------------------------------------------
-// Des lignes jusqu'en bas de la page : sur liseuse, le blanc qui reste sous une
-// fiche est la place où l'on écrit SA phrase — c'est elle qui fixe un point, pas
-// la relecture de celle du livre.
+// --- définitions en bas de page ------------------------------------------------
+// Les mots des exemples de la fiche, définis en pied de page comme des notes :
+// on lit l'exemple sans aller chercher le vocabulaire en fin de leçon.
 //
-// ⚠ La place restante est DONNÉE par la mise en page (`block(height: 1fr)` puis
-// `layout`), pas lue. Une première version lisait `here().position().y` : juste
-// sur le papier, mais la hauteur de la zone dépend de la position, et une zone
-// qui pousse la fiche suivante d'une page déplace toutes les positions d'après —
-// Typst rendait « layout did not converge within 5 attempts », et les renvois
-// de page des auto-tests n'étaient plus garantis.
+// ⚠ `v(1fr)` AVANT le bloc, pas une position lue : la place restante est DONNÉE
+// par la mise en page. Lire `here().position().y` rendait la hauteur dépendante
+// de la position, et la pagination ne convergeait plus (« layout did not
+// converge ») — les renvois de pages des auto-tests n'étaient plus garantis.
+// Si la fiche déborde, le bloc tombe en bas de sa DERNIÈRE page.
 //
-// Moins de deux lignes : on n'en trace aucune plutôt qu'une zone où rien ne tient.
-#let lignes(consigne: none) = block(width: 100%, height: 1fr, spacing: 0pt, layout(taille => {
-  let tete = if consigne == none { 0mm } else { 6mm }
-  let k = calc.floor((taille.height - tete) / LIGNE)
-  if k >= 2 {
-    if consigne != none {
-      v(2mm)
-      block(spacing: 0pt, text(size: P(5), fill: INK-SOFT, style: "italic")[#consigne])
-    }
-    // Lignes posées en `place` dans UN bloc de hauteur fixe : une suite de
-    // `line` empilées hérite de l'espacement entre blocs (≈ 4 mm chacune).
-    block(width: 100%, height: k * LIGNE, spacing: 0pt, for i in range(k) {
-      place(top + left, dy: (i + 1) * LIGNE - 0.4pt, line(length: 100%, stroke: 0.4pt + GUIDE))
-    })
-  }
-}))
+// Un PARAGRAPHE et non des colonnes : `columns` dans un bloc de hauteur libre
+// ne répartit rien — tout tombait dans la première colonne, le bloc mesurait le
+// double, et sur une page pleine il partait en haut de la page suivante.
+#let definitions(mots) = if mots.len() > 0 {
+  v(1fr)
+  block(width: 100%, breakable: false, above: 2mm, below: 0pt, {
+    line(length: 30%, stroke: 0.4pt + RULE)
+    v(0.8mm)
+    set text(size: P(4.5))
+    set par(leading: 0.45em, justify: false)
+    mots.map(e => [#box[#text(size: P(5.2))[#e.mot]#h(0.6mm)#text(fill: INK-SOFT)[#e.lecture]]#h(0.8mm)#if e.sens == none { text(fill: INK-SOFT)[—] } else { e.sens }]).join([#h(1.2mm)#text(fill: RULE)[·]#h(1.2mm)])
+  })
+}

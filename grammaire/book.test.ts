@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lexique, motsDe } from "./analyses.ts";
+import { dedoublonner, lexique, motsDe } from "./analyses.ts";
 
 // Le livre de grammaire se compose depuis `data/graph/` et rien d'autre. Comme
 // pour le cahier de kanji, ce fichier garde les deux bouts de la chaîne :
@@ -74,6 +74,15 @@ describe("lexique de fin de leçon", () => {
     expect(motsDe(["に応じて（におうじて）« selon »"], sens)).toEqual([]);
     // Génitif collé au mot ET à sa lecture : on le décolle des deux.
     expect(motsDe(["の際（のさい）« lors de »"], sens)).toEqual([{ mot: "際", lecture: "さい", sens: "lors de" }]);
+  });
+
+  test("bas de fiche : dédoublonné, dans l'ordre d'apparition", () => {
+    const d = dedoublonner([
+      { mot: "家", lecture: "いえ", sens: "maison" },
+      { mot: "雨", lecture: "あめ", sens: null },
+      { mot: "雨", lecture: "あめ", sens: "pluie" },
+    ]);
+    expect(d.map((e) => [e.mot, e.sens])).toEqual([["家", "maison"], ["雨", "pluie"]]);
   });
 
   test("dédoublonné, premier sens non vide gardé, rangé par lecture", () => {

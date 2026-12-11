@@ -16,7 +16,7 @@ c'est-à-dire :
 |---|---|
 | Liminaire | titre, mode d'emploi (avec la légende des couleurs), sommaire |
 | Par leçon (16) | **panorama** des points avec leur sens ; une **fiche par point** ; un **auto-test** ; le **vocabulaire** de la leçon |
-| Fiche | forme, niveau, variantes, sens, construction ; chaque exemple avec furigana, romaji, traduction et **l'analyse en pastilles colorées** ; puis des **lignes d'écriture** jusqu'en bas de page |
+| Fiche | forme, niveau, variantes, sens, construction ; chaque exemple avec furigana (sans romaji), traduction et **l'analyse en pastilles colorées** ; en **bas de page**, la définition de tous les mots des exemples, dans l'ordre de lecture |
 | Auto-test | une phrase française par point, à traduire ; le corrigé est la page de la fiche (renvoi exact) |
 | Vocabulaire | tous les mots des exemples de la leçon, mot · lecture · sens, en ordre des kana |
 | Annexe | les 131 points du référentiel qu'aucune leçon n'enseigne encore, par niveau |
@@ -68,12 +68,13 @@ passe à la ligne dans 82 mm, et une grille ne se coupe pas.
 
 ## Pièges payés ici
 
-- **Zone d'écriture : la place se DONNE, elle ne se lit pas.** Une version lisait
-  `here().position().y` ; la hauteur de la zone dépendait alors de la position, la fiche suivante
-  bougeait, et Typst rendait « layout did not converge » — renvois de pages non garantis. C'est
-  maintenant `block(height: 1fr)` + `layout`. Le test refuse l'avertissement.
-- **Des `line` empilées héritent de l'espacement entre blocs** (≈ 4 mm chacune) : la zone
-  débordait d'un tiers sur la page suivante. Les lignes sont posées en `place` dans un bloc fixe.
+- **Définitions en bas de page : la place se DONNE, elle ne se lit pas.** `v(1fr)` avant le
+  bloc. Une version (des lignes d'écriture, depuis retirées) lisait `here().position().y` ; la
+  hauteur dépendait alors de la position, la fiche suivante bougeait, et Typst rendait « layout
+  did not converge » — renvois de pages non garantis. Le test refuse l'avertissement.
+- **`columns` dans un bloc de hauteur libre ne répartit rien** : tout tombe dans la première
+  colonne, le bloc mesure le double et part en haut de la page suivante. Les définitions sont un
+  paragraphe.
 
 ## Vérifier
 

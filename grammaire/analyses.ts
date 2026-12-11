@@ -54,14 +54,18 @@ export function motsDe(analyse: string[], sensDico: (mot: string) => string | nu
 
 // Un mot rencontré dans plusieurs exemples n'apparaît qu'une fois ; on garde le premier sens
 // non vide. Ordre : celui des lectures (gojūon), comme un glossaire — c'est ainsi qu'on le cherche.
-export function lexique(entrees: Entree[]): Entree[] {
+export function dedoublonner(entrees: Entree[]): Entree[] {
   const vus = new Map<string, Entree>();
   for (const e of entrees) {
     const deja = vus.get(e.mot);
     if (!deja) vus.set(e.mot, { ...e });
     else if (!deja.sens && e.sens) deja.sens = e.sens;
   }
-  return [...vus.values()].sort((a, b) => a.lecture.localeCompare(b.lecture, "ja") || a.mot.localeCompare(b.mot, "ja"));
+  return [...vus.values()];
+}
+
+export function lexique(entrees: Entree[]): Entree[] {
+  return dedoublonner(entrees).sort((a, b) => a.lecture.localeCompare(b.lecture, "ja") || a.mot.localeCompare(b.mot, "ja"));
 }
 
 export function construire(exemples: Noeud[], lecons: Noeud[], mots: Noeud[]) {
@@ -82,12 +86,18 @@ export function construire(exemples: Noeud[], lecons: Noeud[], mots: Noeud[]) {
     parPoint.set(p, [...(parPoint.get(p) ?? []), ...motsDe(an as string[], sensDico)]);
   }
 
+  // Mots de chaque POINT : le bas de la fiche en donne la définition, pour lire les exemples
+  // sans aller chercher le vocabulaire en fin de leçon. Ordre d'APPARITION, pas gojūon : ce sont
+  // des notes de bas de page, qu'on lit en suivant la phrase.
+  const points: Record<string, Entree[]> = {};
+  for (const [p, es] of parPoint) points[p] = dedoublonner(es);
+
   const lexiques: Record<string, Entree[]> = {};
   for (const l of lecons) {
     if (l["jlpt:track"] !== "gram") continue;
     lexiques[l["@id"] as string] = lexique(((l.covers as string[]) ?? []).flatMap((p) => parPoint.get(p) ?? []));
   }
-  return { analyses, lexiques };
+  return { analyses, lexiques, points };
 }
 
 if (import.meta.main) {

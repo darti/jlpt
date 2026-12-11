@@ -39,6 +39,8 @@
 #let _AN = json("/grammaire/.analyses.json")
 #let ANALYSES = _AN.analyses
 #let LEXIQUES = _AN.lexiques
+#let MOTS-DU-POINT = _AN.points
+#let mots-de(g) = MOTS-DU-POINT.at(f(g, "@id"), default: ())
 #let tokens-de(e) = ANALYSES.at(f(e, "@id"), default: ())
 
 #let form(g) = f(g, "jlpt:form", default: "")

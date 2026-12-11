@@ -59,10 +59,8 @@
     en pastilles colorées selon le rôle du morceau — les mêmes que dans le
     cours de l'app. Le sens de chaque morceau est écrit dessous.]
   block(spacing: 3mm, legende-roles)
-  b[*Les lignes sous chaque fiche sont pour vous.* Écrivez-y au stylet une
-    phrase à vous avec la forme du jour — c'est elle qui fixe un point, pas la
-    relecture de celle du livre. Une phrase sur votre propre journée vaut
-    mieux qu'une phrase correcte et impersonnelle.]
+  b[*En bas de chaque fiche*, les mots de ses exemples, avec lecture et sens :
+    de quoi lire la page sans la quitter.]
   b[*Chaque leçon s'ouvre sur un panorama* de ses points, avec leur sens : en
     révision, cachez la colonne de droite et nommez le sens de chaque forme.]
   b[*Chaque leçon se ferme sur un auto-test* : une phrase française par point,
@@ -125,9 +123,8 @@
     phrase(f(e, "jlpt:jp"), lectures: lectures-de(e)),
   )
   pad(left: 5mm, {
-    v(0.5mm)
-    text(size: P(5), fill: INK-SOFT, style: "italic")[#f(e, "jlpt:romaji")]
-    v(0.6mm)
+    // Pas de romaji : au N3 il court-circuite la lecture, les furigana suffisent.
+    v(0.8mm)
     block(spacing: 1.2mm, text(size: P(6.2))[#gloss(e)])
     v(1.2mm)
     analyse(tokens-de(e), lectures: lectures-de(e))
@@ -156,7 +153,7 @@
   block(spacing: 3mm, text(size: P(7.2), weight: "bold")[#gloss(g)])
   if structure(g) != none { encadre("CONSTRUCTION", text(size: P(6.6))[#structure(g)]) }
   for (i, e) in examples-for(g).enumerate() { exemple(e, i) }
-  lignes(consigne: [À vous : une phrase avec #form(g)])
+  definitions(mots-de(g))
 
 }
 
