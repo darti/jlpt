@@ -152,10 +152,15 @@
 }
 
 // Rend une suite de `(base, lecture)` ou `lecture` vaut `none` hors annotation.
+//
+// `lectures` : lectures PROPRES A LA PHRASE, consultees avant le dictionnaire a
+// chaque taille de la recherche gourmande. Le livre de grammaire les tire de la
+// decomposition de l'exemple (「治る（なおる）」) : le dictionnaire ne connait
+// souvent 治 que par son on (じ), faux dans 治る. Le cahier n'en passe pas.
 // Les morceaux non annotes consecutifs sont FUSIONNES : chaque segment devient
 // une colonne de grille a la composition, et une colonne par kana casserait le
 // crenage de la phrase.
-#let segments-furigana(phrase) = {
+#let segments-furigana(phrase, lectures: (:)) = {
   let cs = phrase.clusters()
   let n = cs.len()
 
@@ -178,15 +183,16 @@
       let taille = calc.min(12, fin - k)
       while taille >= 1 and trouve == none {
         let sous = cs.slice(k, k + taille).join()
-        if sous in READ { trouve = sous }
+        if sous in lectures { trouve = (sous, lectures.at(sous)) }
+        else if sous in READ { trouve = (sous, READ.at(sous)) }
         taille -= 1
       }
       if trouve == none {
         bruts.push((base: cs.at(k), lecture: none))
         k += 1
       } else {
-        bruts.push((base: trouve, lecture: READ.at(trouve)))
-        k += trouve.clusters().len()
+        bruts.push((base: trouve.at(0), lecture: trouve.at(1)))
+        k += trouve.at(0).clusters().len()
       }
     }
     i = fin

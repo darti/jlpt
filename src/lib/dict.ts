@@ -215,10 +215,20 @@ const SUB = "\u0001"; // marqueur interne d’un sous-bloc né de BLOCK_BOUNDARY
 /** Plain japonais d'un fragment (furigana « 漢字（かな） » retirés) et sa forme finale après « → ». */
 function plainJp(jp: string): string { return jp.replace(/（[^）]*）/g, "").replace(/[（）]/g, ""); }
 function surfaceJp(jp: string): string { return plainJp(jp).split("→").pop()!.trim(); }
-export function visualBreak(str: string, opts?: { legend?: boolean }): string {
-  if (!str) return "";
-  let hasPart = false, hasVerb = false, hasNoun = false, hasAdj = false, hasAdjNa = false, hasAdv = false;
-  let pills = "";
+/** Un jeton d'analyse. `jp` garde ses lectures inline « 漢字（かな） » — c'est le rendu qui les
+ *  pose en furigana. `role` : noun / part / verb / adj / adjna / adv, ou `note` pour un bloc sans
+ *  japonais (sa `gloss` est alors tout le contenu). */
+export interface AnalysisToken { jp: string; gloss: string; role: string }
+
+/**
+ * Découpage PUR d'une analyse en jetons colorés par rôle — tout `visualBreak` sauf le HTML.
+ * Exporté pour le livre de grammaire (`grammaire/analyses.ts`), qui compose les MÊMES pastilles
+ * en Typst : un second découpage écrit dans un autre langage finirait par diverger de l'app.
+ * Ne dépend pas du DICT (seule la rubification du rendu s'en sert).
+ */
+export function breakTokens(str: string): AnalysisToken[] {
+  const toks: AnalysisToken[] = [];
+  if (!str) return toks;
   // Chaque « · » est une VRAIE partition. À l'intérieur, une dérivation « A « g1 »→B « g2 » »
   // ouvre des sous-blocs (marqués SUB) : B reprend souvent A (先生→先生のおかげで). On ne garde alors
   // que le SUFFIXE ajouté, pour que la concaténation des surfaces redonne la phrase (invariant
@@ -245,14 +255,13 @@ export function visualBreak(str: string, opts?: { legend?: boolean }): string {
       // のは, のだ…) font EXACTEMENT 2 kana ; les suffixes génitifs (のおかげで, のとおりに…) au moins 3.
       // Le seuil de longueur tranche sans confondre la particule と avec le nom とおり.
       while (plainJp(jp).length >= 3 && jp.charAt(0) === "の") {
-        pills += '<span class="tok tok-part"><span class="tok-jp">の</span><span class="tok-g">' + _pg("の") + "</span></span>";
-        hasPart = true;
+        toks.push({ jp: "の", gloss: _pg("の"), role: "part" });
         jp = jp.slice(1).replace(/^[→\s]+/, "").trim();
       }
       if (!jp) return;
       prevSurface = surfaceJp(jp);
       if (!/[一-鿿ぁ-んァ-ンー々]/.test(jp) || (!gloss && /[A-Za-zÀ-ÿ]{2,}/.test(jp) && !/[一-鿿]/.test(jp))) {
-        pills += '<span class="tok tok-note"><span class="tok-g">' + (gloss || jp) + "</span></span>"; prevSurface = ""; return;
+        toks.push({ jp: "", gloss: gloss || jp, role: "note" }); prevSurface = ""; return;
       }
       const jpPlain = jp.replace(/（[^）]*）/g, "").replace(/[（）]/g, "");
       const bare = jpPlain.replace(/[だな]$/, ""); // な-adj/nom peut porter une copule finale (上手だ, 大事な)
@@ -266,15 +275,23 @@ export function visualBreak(str: string, opts?: { legend?: boolean }): string {
       // verbe : forme polie (〜ます), verbe kana connu, ou kanji + terminaison en う-段 hiragana.
       else if (/(ます|ません|ました|ましょう)$/.test(jpPlain) || VERB_KANA.has(jpPlain) || (/[一-鿿]/.test(jpPlain) && /[うくぐすつぬぶむる]$/.test(jpPlain))) role = "verb";
       else if (/particule|th[eè]me|\bCOD\b|sujet|direction|marque|emphase/i.test(gloss) && jpPlain.length <= 3 && !/[一-鿿]/.test(jpPlain)) role = "part";
-      const toks = (role === "noun" && /[一-鿿]/.test(jpPlain)) ? splitParticles(jp, gloss) : (role === "verb" ? splitVerbLead(jp, gloss) : [{ jp, gloss, role }]);
-      toks.forEach((t) => {
-        if (!t.jp) return;
-        if (t.role === "part") hasPart = true; else if (t.role === "verb") hasVerb = true; else if (t.role === "adj") hasAdj = true; else if (t.role === "adjna") hasAdjNa = true; else if (t.role === "adv") hasAdv = true; else hasNoun = true;
-        const jpHtml = rubifyAnalyse(t.jp);
-        pills += '<span class="tok tok-' + t.role + '"><span class="tok-jp">' + jpHtml + "</span>" + (t.gloss ? '<span class="tok-g">' + t.gloss + "</span>" : "") + "</span>";
-      });
+      const parts = (role === "noun" && /[一-鿿]/.test(jpPlain)) ? splitParticles(jp, gloss) : (role === "verb" ? splitVerbLead(jp, gloss) : [{ jp, gloss, role }]);
+      parts.forEach((t) => { if (t.jp) toks.push(t); });
     });
   });
+  return toks;
+}
+
+export function visualBreak(str: string, opts?: { legend?: boolean }): string {
+  if (!str) return "";
+  let hasPart = false, hasVerb = false, hasNoun = false, hasAdj = false, hasAdjNa = false, hasAdv = false;
+  let pills = "";
+  for (const t of breakTokens(str)) {
+    if (t.role === "note") { pills += '<span class="tok tok-note"><span class="tok-g">' + t.gloss + "</span></span>"; continue; }
+    if (t.role === "part") hasPart = true; else if (t.role === "verb") hasVerb = true; else if (t.role === "adj") hasAdj = true; else if (t.role === "adjna") hasAdjNa = true; else if (t.role === "adv") hasAdv = true; else hasNoun = true;
+    const jpHtml = rubifyAnalyse(t.jp);
+    pills += '<span class="tok tok-' + t.role + '"><span class="tok-jp">' + jpHtml + "</span>" + (t.gloss ? '<span class="tok-g">' + t.gloss + "</span>" : "") + "</span>";
+  }
   const leg: string[] = [];
   if (hasNoun) leg.push('<span><i class="tok-noun"></i>nom / groupe</span>');
   if (hasPart) leg.push('<span><i class="tok-part"></i>particule</span>');

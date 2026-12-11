@@ -10,7 +10,8 @@
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "validate:graph": "bun tools/validate-graph.mjs",
-    "cahier:sans-traits": "typst compile --root . kanji/book.typ kanji/kanjis.pdf"
+    "cahier:sans-traits": "typst compile --root . kanji/book.typ kanji/kanjis.pdf",
+    "livre:grammaire": "bun grammaire/analyses.ts && typst compile --root . grammaire/book.typ grammaire/grammaire.pdf"
   },
   "dependencies": {
     "echarts": "^6.1.0",

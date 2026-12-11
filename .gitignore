@@ -17,6 +17,9 @@ docs/superpowers/mots-fabriques.md
 .claude/settings.local.json
 .superpowers/
 kanji/*.pdf
+grammaire/*.pdf
+# Sous-produit de `bun grammaire/analyses.ts` (pastilles + lexiques), régénéré à chaque composition.
+grammaire/.analyses.json
 
 # KanjiVG : tracés CC BY-SA 3.0, hors dépôt (cf. tools/kanjivg/).
 .kanjivg/

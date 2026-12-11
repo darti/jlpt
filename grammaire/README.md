@@ -1,0 +1,86 @@
+# 文法 — livre de leçons de grammaire pour reMarkable Paper Pro Move
+
+Un PDF de **346 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
+plein écran sans marge grise. Composé avec **Typst**, depuis `data/graph/`.
+
+    bun run livre:grammaire       # → grammaire/grammaire.pdf
+
+c'est-à-dire :
+
+    bun grammaire/analyses.ts     # pastilles d'analyse + lexiques → grammaire/.analyses.json
+    typst compile --root . grammaire/book.typ grammaire/grammaire.pdf
+
+## Ce que contient le livre
+
+| Partie | Contenu |
+|---|---|
+| Liminaire | titre, mode d'emploi (avec la légende des couleurs), sommaire |
+| Par leçon (16) | **panorama** des points avec leur sens ; une **fiche par point** ; un **auto-test** ; le **vocabulaire** de la leçon |
+| Fiche | forme, niveau, variantes, sens, construction ; chaque exemple avec furigana, romaji, traduction et **l'analyse en pastilles colorées** ; puis des **lignes d'écriture** jusqu'en bas de page |
+| Auto-test | une phrase française par point, à traduire ; le corrigé est la page de la fiche (renvoi exact) |
+| Vocabulaire | tous les mots des exemples de la leçon, mot · lecture · sens, en ordre des kana |
+| Annexe | les 131 points du référentiel qu'aucune leçon n'enseigne encore, par niveau |
+| Index | toutes les formes → page |
+
+Le PDF porte des **signets** (leçons, puis chaque forme, auto-test et vocabulaire) : la table des
+matières de la liseuse mène directement à une fiche.
+
+## Pourquoi ce livre n'est PAS pivoté, à l'inverse du cahier de kanji
+
+Le cahier (`kanji/`) compose en paysage puis pivote chaque page, parce qu'une grille d'écriture
+veut de la largeur — et le paie : un bloc pivoté ne coule pas, le cahier doit se paginer à la main.
+Ici on **lit** : une colonne de 82 mm est une page de poche, et le texte coule naturellement.
+
+## Les pastilles viennent du code de l'app
+
+L'analyse d'un exemple est découpée en jetons colorés par rôle (nom, particule, verbe,
+adjectif い/な, adverbe) par `breakTokens()` dans `src/lib/dict.ts` — la même fonction que
+`visualBreak()`, qui rend les pastilles du cours et du corrigé. `grammaire/analyses.ts` l'exécute
+et Typst ne fait que composer : un second découpage écrit en Typst finirait par diverger de l'app.
+
+`.analyses.json` est un sous-produit gitignoré, régénéré à chaque `bun run livre:grammaire` : il ne
+peut pas être périmé. Typst ne sait pas tester l'existence d'un fichier, donc **sans cette étape la
+compilation échoue** — voulu : un livre sans analyses compilerait sinon en silence.
+
+## Lexique : d'où vient le sens d'un mot
+
+Les décompositions écrivent leurs mots avec la lecture : `健康（けんこう）« santé »`. Le sens est la
+glose qui **suit immédiatement** la lecture. Trois exceptions, chacune testée :
+
+- après une flèche (`走る（はしる）→走っている « ている = … »`) la glose porte sur la **forme** : on prend
+  le sens du dictionnaire du projet (`word.jsonld`) ; un verbe en する prend celui de son nom ;
+- une glose contenant `=` explique une forme, pas un mot : dictionnaire ;
+- un « mot » qui commence par une particule (`に応じて`, `とは限らない`) est une expression
+  grammaticale — un point de la leçon, pas du vocabulaire : écarté.
+
+Mesuré : 513 entrées, 16 sans sens (imprimées avec leur lecture et « — »).
+
+## Furigana
+
+Même segmentation que le cahier (`segments-furigana`, `kanji/lib/data.typ`, importée et non
+recopiée), avec un ajout : les lectures **propres à la phrase**, tirées de sa décomposition, passent
+avant le dictionnaire. Celui-ci ne connaît souvent un kanji isolé que par son on — 治る s'annotait
+じ. Un mot mêlant kanji et kana (`立ち上がる（たちあがる）`) se découpe sur ses kana intérieurs :
+立→た, 上→あ (et non うえ).
+
+Les furigana sont des boîtes inline de même gabarit, pas une grille : une phrase de 26 caractères
+passe à la ligne dans 82 mm, et une grille ne se coupe pas.
+
+## Pièges payés ici
+
+- **Zone d'écriture : la place se DONNE, elle ne se lit pas.** Une version lisait
+  `here().position().y` ; la hauteur de la zone dépendait alors de la position, la fiche suivante
+  bougeait, et Typst rendait « layout did not converge » — renvois de pages non garantis. C'est
+  maintenant `block(height: 1fr)` + `layout`. Le test refuse l'avertissement.
+- **Des `line` empilées héritent de l'espacement entre blocs** (≈ 4 mm chacune) : la zone
+  débordait d'un tiers sur la page suivante. Les lignes sont posées en `place` dans un bloc fixe.
+
+## Vérifier
+
+    bun test grammaire/          # contrat de données, lexique, composition (si typst est là)
+
+Puis rendre des pages et **les regarder** :
+
+    typst compile --root . --pages 4,13,26 --ppi 150 grammaire/book.typ /tmp/g-{p}.png
+
+Le compte de pages (346) dépend des polices installées (calibré : Libertinus + Noto CJK).
