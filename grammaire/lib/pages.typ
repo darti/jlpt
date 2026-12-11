@@ -1,4 +1,4 @@
-#import "/kanji/lib/theme.typ": INK, INK-SOFT, RULE, GUIDE, ACCENT, JP-SERIF, JP-SANS, P, rule
+#import "/kanji/lib/theme.typ": INK, INK-SOFT, RULE, GUIDE, ACCENT, P, rule
 #import "data.typ": *
 #import "blocs.typ": *
 
@@ -20,34 +20,60 @@
   m
 }
 
-#let titre-section(titre) = {
-  heading(level: 1, titre)
-  v(-1mm)
-  rule(thickness: 0.7pt, paint: INK)
-  v(2mm)
+// En-tête de section : surtitre, titre, filet. `niveau: 2` pour les pages
+// internes d'une leçon (auto-test, vocabulaire) : signet sous la leçon, et le
+// pied de page garde le nom de la leçon.
+// ⚠ Le corps du heading reste du TEXTE NU, le style vient d'un `set` autour :
+// pied de page et sommaire relisent `heading.body`, et un `text(size: …)` posé
+// dedans les faisait imprimer en corps de titre (« MODE D'EMPLOI » en 15 pt).
+#let titre-section(titre, sur: none, niveau: 1, chapeau: none, sommaire: true) = {
+  if sur != none { block(spacing: 1.2mm, surtitre(sur)) }
+  {
+    set text(size: P(10), font: JP-SANS, weight: "bold")
+    heading(level: niveau, outlined: niveau == 1 and sommaire, bookmarked: true, titre)
+  }
+  // La boîte d'un titre s'arrête à la ligne de BASE : les descendantes (et le
+  // bas des kanji) passent dessous. L'écart se compte donc depuis la base.
+  v(2.8mm)
+  filet
+  v(2.6mm)
+  if chapeau != none {
+    block(spacing: 3mm, text(size: P(5.2), fill: INK-SOFT, style: "italic", chapeau))
+  }
 }
 
 // --- liminaire ------------------------------------------------------------------
+// Page de titre : une bande d'accent sur le bord, le reste aligné à gauche.
+// Le centrage symétrique est ce qu'on fait par défaut ; un fer à gauche avec
+// une grande respiration en haut est ce qu'on fait exprès.
 #let page-titre = {
-  set align(center + horizon)
-  box(height: 30mm, align(center + horizon, text(size: 24mm)[文法]))
+  place(top + left, dx: -5mm, dy: -6mm, rect(width: 3.2mm, height: 163mm, fill: ACCENT))
+  v(22mm)
+  surtitre("JLPT N3 · Grammaire")
+  v(3mm)
+  box(height: 28mm, align(left + horizon, text(size: 25mm, font: JP-SERIF)[文法]))
   v(5mm)
-  text(size: P(10), font: JP-SANS, weight: "bold")[Leçons de grammaire]
-  linebreak()
-  text(size: P(8), font: JP-SANS)[JLPT N3]
+  text(size: P(11.5), font: JP-SANS, weight: "bold")[Leçons de grammaire]
+  v(3mm)
+  filet
   v(4mm)
-  text(size: P(5.8), fill: INK-SOFT)[
-    #CHAPTERS.len() leçons · #POINTS points · #EXAMPLES.len() phrases d'exemple \
-    et #ANNEXE.len() points de référence en annexe
-  ]
-  v(6mm)
-  text(size: P(5), fill: INK-SOFT)[Composé depuis le graphe du projet \ reMarkable Paper Pro Move — 92 × 163 mm]
+  set text(size: P(5.6), fill: INK-SOFT)
+  set par(leading: 0.7em)
+  (
+    [#CHAPTERS.len() leçons],
+    [#POINTS points de grammaire],
+    [#EXAMPLES.len() phrases analysées],
+    [#CHAPTERS.map(c => c.lexique.len()).sum() mots de vocabulaire],
+  ).join(linebreak())
+  v(1fr)
+  text(size: P(4.4))[Composé depuis le graphe du projet · reMarkable Paper Pro Move, 92 × 163 mm]
 }
 
 #let mode-emploi = {
-  titre-section[Comment se servir de ce livre]
-  set par(justify: true)
-  let b(x) = block(spacing: 3mm, x)
+  titre-section(sur: "Avant de commencer")[Mode d'emploi]
+  set par(justify: true, leading: 0.5em)
+  set text(size: P(5.9))
+  let b(x) = block(spacing: 2.4mm, x)
   b[*Une fiche par point de grammaire*, dans l'ordre des leçons de l'app : le
     livre en est le compagnon, page à page. En tête la forme, son niveau JLPT
     et ses variantes ; puis le sens, et la *construction* — ce à quoi la forme
@@ -58,7 +84,7 @@
   b[*Sous chaque exemple, l'analyse* reprend la phrase morceau par morceau,
     en pastilles colorées selon le rôle du morceau — les mêmes que dans le
     cours de l'app. Le sens de chaque morceau est écrit dessous.]
-  block(spacing: 3mm, legende-roles)
+  block(spacing: 2.4mm, legende-roles)
   b[*En bas de chaque fiche*, les mots de ses exemples, avec lecture et sens :
     de quoi lire la page sans la quitter.]
   b[*Chaque leçon s'ouvre sur un panorama* de ses points, avec leur sens : en
@@ -74,42 +100,70 @@
     à toutes les pages, leçons et annexe.]
 }
 
+// Sommaire composé à la main depuis les titres de niveau 1 : `outline` rend des
+// lignes uniformes, on veut le numéro de leçon en accent, détaché du titre.
 #let sommaire = {
-  titre-section[Sommaire]
-  show outline.entry.where(level: 1): set text(size: P(6), weight: "regular")
-  outline(title: none, depth: 1, indent: 0mm)
+  titre-section(sur: "Table", sommaire: false)[Sommaire]
+  context {
+    for h in query(heading.where(level: 1, outlined: true)) {
+      let n = h.location().page()
+      let m = h.at("label", default: none)
+      block(spacing: 0mm, breakable: false, {
+        v(1.15mm)
+        grid(
+          columns: (1fr, auto),
+          column-gutter: 2mm,
+          align: (left + bottom, right + bottom),
+          text(size: P(5.8))[#h.body],
+          text(size: P(5.4), fill: ACCENT, font: JP-SANS, weight: "bold")[#n],
+        )
+        v(1.15mm)
+        line(length: 100%, stroke: 0.3pt + GUIDE)
+      })
+    }
+  }
 }
 
 // --- ouverture de leçon ------------------------------------------------------------
+// Ouverture : une vraie page de chapitre. Le titre de niveau 1 est CACHÉ
+// (`hide`) : il porte le texte complet « Leçon 2 — … » pour le sommaire, les
+// signets et le pied de page, pendant que la page montre le numéro en grand.
 #let ouverture(c) = {
-  heading(level: 1)[Leçon #c.numero — #c.titre]
-  v(-1mm)
-  rule(thickness: 0.7pt, paint: INK)
+  place(hide(heading(level: 1)[Leçon #c.numero — #c.titre]))
+  surtitre("Leçon")
+  v(0.5mm)
+  box(height: 15mm, align(left + horizon,
+    text(size: 15mm, font: JP-SANS, weight: "bold", fill: ACCENT)[#if c.numero < 10 [0]#c.numero]))
   v(1.5mm)
-  text(size: P(5.2), fill: INK-SOFT)[#c.points.len() points#if c.lexique.len() > 0 [ · #c.lexique.len() mots de vocabulaire en fin de leçon]. En révision : cachez la colonne de droite et retrouvez le sens de chaque forme.]
+  text(size: P(10), font: JP-SANS, weight: "bold")[#c.titre]
+  v(3.5mm)
+  filet
   v(2.5mm)
+  text(size: P(5), fill: INK-SOFT, style: "italic")[#c.points.len() points#if c.lexique.len() > 0 [ · #c.lexique.len() mots de vocabulaire]. En révision, cachez la colonne de droite.]
+  v(4mm)
   for g in c.points {
-    block(spacing: 2mm, breakable: false, grid(
-      columns: (30mm, 1fr),
-      column-gutter: 2.5mm,
-      text(size: P(6.4), font: JP-SANS, weight: "bold")[#form(g)],
-      text(size: P(5.3), fill: INK-SOFT)[#gloss(g)],
-    ))
-    line(length: 100%, stroke: 0.3pt + GUIDE)
+    block(spacing: 0mm, breakable: false, {
+      v(1.1mm)
+      grid(
+        columns: (29mm, 1fr),
+        column-gutter: 2.5mm,
+        text(size: P(6.2), font: JP-SANS, weight: "bold")[#form(g)],
+        text(size: P(5.1), fill: INK-SOFT)[#gloss(g)],
+      )
+      v(1.1mm)
+      line(length: 100%, stroke: 0.3pt + GUIDE)
+    })
   }
 }
 
 // --- la fiche ------------------------------------------------------------------------
 #let encadre(etiquette, corps) = block(
   width: 100%,
-  inset: (left: 2.5mm, y: 1.2mm),
-  stroke: (left: 1.2pt + ACCENT),
-  spacing: 3mm,
-  {
-    text(size: P(4.6), fill: ACCENT, font: JP-SANS, weight: "bold")[#etiquette]
-    linebreak()
-    corps
-  },
+  inset: (left: 2.8mm, right: 2mm, y: 1.8mm),
+  fill: luma(244),
+  stroke: (left: 1.4pt + ACCENT),
+  spacing: 3.5mm,
+  stack(dir: ttb, spacing: 1.4mm, surtitre(etiquette), corps),
 )
 
 #let exemple(e, i) = block(spacing: 4mm, {
@@ -119,10 +173,12 @@
   grid(
     columns: (5mm, 1fr),
     align: (left + top, left + top),
-    pad(top: P(4.4) * 1.25 + 0.4mm, text(size: P(6.5), fill: ACCENT, font: JP-SANS, weight: "bold")[#(i + 1).]),
+    pad(top: P(4.4) * 1.25 + 0.4mm, box(width: 3.8mm, height: 3.8mm, radius: 1.9mm, fill: ACCENT,
+      align(center + horizon, text(size: P(4.6), fill: white, font: JP-SANS, weight: "bold")[#(i + 1)]))),
     phrase(f(e, "jlpt:jp"), lectures: lectures-de(e)),
   )
   pad(left: 5mm, {
+    set text(size: P(6.2))
     // Pas de romaji : au N3 il court-circuite la lecture, les furigana suffisent.
     v(0.8mm)
     block(spacing: 1.2mm, text(size: P(6.2))[#gloss(e)])
@@ -133,24 +189,29 @@
 
 #let fiche(g, lecon: none) = {
   [#metadata(f(g, "@id"))<point>]
+  grid(
+    columns: (1fr, auto),
+    align: (left + horizon, right + horizon),
+    if lecon != none { surtitre("Leçon " + str(lecon.numero) + " · " + lecon.titre, encre: INK-SOFT) },
+    if level(g) != none { badge(level(g), encre: white, fond: if level(g) == "N3" { ACCENT } else { INK-SOFT }) },
+  )
+  v(2mm)
   // Le heading de niveau 2 donne le SIGNET du PDF : sur la liseuse, la table
   // des matières mène directement à une forme.
-  heading(level: 2, outlined: false, bookmarked: true, text(size: P(11))[#form(g)])
-  v(-0.5mm)
   {
-    set text(size: P(4.8))
-    if level(g) != none { badge(level(g), encre: white, fond: if level(g) == "N3" { ACCENT } else { INK-SOFT }) }
-    if lecon != none { h(1.5mm); text(fill: INK-SOFT, font: JP-SANS)[Leçon #lecon] }
+    set text(size: P(13), font: JP-SANS, weight: "bold")
+    heading(level: 2, outlined: false, bookmarked: true, form(g))
   }
+  v(1.2mm)
   let alt = alt-forms(g)
   if alt.len() > 0 {
-    v(0.5mm)
-    text(size: P(5.4), fill: INK-SOFT)[Variante#if alt.len() > 1 [s] : #alt.join("、")]
+    v(0.4mm)
+    text(size: P(5.2), fill: INK-SOFT)[Variante#if alt.len() > 1 [s] : #alt.join("、")]
   }
-  v(1.5mm)
-  rule()
-  v(1.5mm)
-  block(spacing: 3mm, text(size: P(7.2), weight: "bold")[#gloss(g)])
+  v(2.4mm)
+  filet
+  v(2.6mm)
+  block(spacing: 3.5mm, text(size: P(7.4), weight: "bold")[#gloss(g)])
   if structure(g) != none { encadre("CONSTRUCTION", text(size: P(6.6))[#structure(g)]) }
   for (i, e) in examples-for(g).enumerate() { exemple(e, i) }
   definitions(mots-de(g))
@@ -161,12 +222,8 @@
 // Une phrase française par point (la première de ses exemples), à remettre en
 // japonais. Le renvoi est la page de la fiche : le corrigé est le livre lui-même.
 #let auto-test(c) = {
-  heading(level: 2, outlined: false, bookmarked: true)[Auto-test — leçon #c.numero]
-  v(-1mm)
-  rule(thickness: 0.7pt, paint: INK)
-  v(1mm)
-  text(size: P(5.2), fill: INK-SOFT)[Traduisez en japonais avec la forme indiquée. Corrigé : la page de la fiche.]
-  v(1mm)
+  titre-section(sur: "Leçon " + str(c.numero), niveau: 2,
+    chapeau: [Traduisez en japonais avec la forme indiquée. Corrigé : la page de la fiche.])[Auto-test]
   context {
   let pages = pages-des-points()
   let n = 0
@@ -179,9 +236,9 @@
       grid(
         columns: (5mm, 1fr, auto),
         column-gutter: 1mm,
-        text(size: P(5.6), fill: ACCENT, font: JP-SANS, weight: "bold")[#n.],
+        text(size: P(5.4), fill: ACCENT, font: JP-SANS, weight: "bold")[#n],
         text(size: P(6))[#gloss(es.first())],
-        text(size: P(4.8), fill: INK-SOFT, font: JP-SANS)[#form(g) · p. #pages.at(f(g, "@id"))],
+        text(size: P(4.6), fill: INK-SOFT, font: JP-SANS)[#form(g) #h(0.6mm) #text(fill: ACCENT, weight: "bold")[p. #pages.at(f(g, "@id"))]],
       )
       v(LIGNE)
       line(length: 100%, stroke: 0.4pt + GUIDE)
@@ -195,28 +252,21 @@
 // seule fois chacun, en ordre gojūon (cf. `grammaire/analyses.ts`). Il ferme la
 // leçon : c'est là qu'on le relit avant de passer à la suivante.
 #let vocabulaire(c) = if c.lexique.len() > 0 {
-  heading(level: 2, outlined: false, bookmarked: true)[Vocabulaire — leçon #c.numero]
-  v(-1mm)
-  rule(thickness: 0.7pt, paint: INK)
-  v(1mm)
-  text(size: P(5.2), fill: INK-SOFT)[Les #c.lexique.len() mots des exemples de la leçon. En révision : cachez la colonne de droite.]
-  v(2mm)
-  // Une ligne par mot : mot et lecture à gauche, sens à droite. Sur deux lignes,
-  // la leçon 4 (71 mots) prenait sept pages pour une liste qu'on parcourt.
-  for e in c.lexique {
-    block(spacing: 0mm, breakable: false, {
-      grid(
-        columns: (36mm, 1fr),
-        column-gutter: 2mm,
-        align: (left + bottom, left + bottom),
-        [#text(size: P(6.6))[#e.mot] #h(0.8mm) #text(size: P(4.4), fill: INK-SOFT)[#e.lecture]],
-        text(size: P(5.4))[#if e.sens == none { text(fill: INK-SOFT)[—] } else { e.sens }],
-      )
-      v(0.9mm)
-      line(length: 100%, stroke: 0.3pt + GUIDE)
-      v(0.9mm)
-    })
-  }
+  titre-section(sur: "Leçon " + str(c.numero), niveau: 2,
+    chapeau: [Les #c.lexique.len() mots des exemples de la leçon, dans l'ordre des kana. En révision, cachez la colonne de droite.])[Vocabulaire]
+  // UNE grille, filets en bas de cellule : des blocs empilés héritaient chacun
+  // de l'espacement entre blocs, et la liste s'étirait à 17 mots par page.
+  grid(
+    columns: (35mm, 1fr),
+    column-gutter: 2mm,
+    inset: (y: 1.25mm),
+    align: (left + bottom, left + bottom),
+    stroke: (bottom: 0.3pt + GUIDE),
+    ..c.lexique.map(e => (
+      [#text(size: P(6.4))[#e.mot] #h(0.6mm) #text(size: P(4.2), fill: INK-SOFT)[#e.lecture]],
+      text(size: P(5.3))[#if e.sens == none { text(fill: INK-SOFT)[—] } else { e.sens }],
+    )).flatten(),
+  )
 }
 
 // --- annexe ------------------------------------------------------------------------------
@@ -234,24 +284,21 @@
 })
 
 #let annexe = {
-  titre-section[Annexe — points hors leçons]
-  text(size: P(5.4), fill: INK-SOFT)[
-    Points du référentiel qu'aucune leçon n'enseigne encore : ni exemple ni place
-    dans la progression. Classés par niveau, puis par forme.
-  ]
+  titre-section(sur: "Annexe", chapeau: [Points du référentiel qu'aucune leçon n'enseigne encore : ni exemple ni place dans la progression. Classés par niveau, puis par forme.])[Points hors leçons]
   for n in NIVEAUX {
     let gs = annexe-par-niveau(n)
     if gs.len() == 0 { continue }
-    v(2mm)
-    heading(level: 2, outlined: false, bookmarked: true)[#if n == none [Sans niveau] else [#n] (#gs.len())]
-    v(1mm)
+    v(3mm)
+    heading(level: 2, outlined: false, bookmarked: true,
+      surtitre[#if n == none [Sans niveau] else [Niveau #n] · #gs.len() points])
+    v(1.5mm)
     for g in gs { entree-annexe(g) }
   }
 }
 
 // --- index ---------------------------------------------------------------------------------
 #let index-formes = {
-  titre-section[Index des formes]
+  titre-section(sur: "Repères")[Index des formes]
   context {
     let pages = pages-des-points()
     let lignes = GRAM.map(g => (cle: cle-index(form(g)), forme: form(g), page: pages.at(f(g, "@id"))))
@@ -260,7 +307,7 @@
       block(spacing: 1.3mm, width: 100%, {
         text(font: JP-SANS)[#e.forme]
         box(width: 1fr, repeat(text(fill: luma(190))[.]))
-        text(fill: INK-SOFT)[#e.page]
+        text(fill: ACCENT, font: JP-SANS, weight: "bold")[#e.page]
       })
     })
   }

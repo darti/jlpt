@@ -1,4 +1,21 @@
-#import "/kanji/lib/theme.typ": INK, INK-SOFT, RULE, GUIDE, ACCENT, JP-SERIF, JP-SANS, P, rule
+#import "/kanji/lib/theme.typ": INK, INK-SOFT, RULE, GUIDE, ACCENT, P, rule
+#import "/kanji/lib/theme.typ": JP-SERIF as _CAHIER-SERIF
+
+// --- polices : japonais en gothique ARRONDIE (丸ゴシック) ----------------------
+// Le cahier de kanji reste en mincho : c'est la forme de référence d'un
+// caractère qu'on apprend à TRACER. Ici on LIT, sur un écran e-ink : la maru
+// gothic, à chasse régulière et sans déliés, reste nette en petit corps — les
+// furigana à 6 pt et les pastilles blanches sur fond de couleur en profitent
+// le plus.
+//
+// Cascade, glyphe par glyphe : le latin reste en Libertinus ; le japonais prend
+// Hiragino Maru Gothic (fournie avec macOS), sinon Zen Maru Gothic (OFL),
+// récupérée dans `.polices/` par `bun grammaire/polices.ts` — jamais commitée.
+// Faute des deux, on retombe sur les polices du cahier : le livre compile
+// toujours, il n'est simplement plus arrondi.
+#let JP-ROND = ("Hiragino Maru Gothic ProN", "Zen Maru Gothic", "M PLUS Rounded 1c")
+#let JP-SERIF = ("Libertinus Serif",) + JP-ROND + _CAHIER-SERIF.slice(1)
+#let JP-SANS = JP-SERIF
 #import "data.typ": *
 
 // ⚠ LA PAGE EST PORTRAIT ET LE CONTENU AUSSI — à l'inverse du cahier de kanji.
@@ -26,12 +43,13 @@
     footer: context {
       let n = here().page()
       if n > 1 {
-        set text(size: P(4.6), fill: INK-SOFT, font: JP-SANS)
         let ch = query(selector(heading.where(level: 1)).before(here()))
         grid(
           columns: (1fr, auto),
-          if ch.len() > 0 { ch.last().body } else { [] },
-          str(n),
+          align: (left + horizon, right + horizon),
+          text(size: P(3.9), fill: INK-SOFT, font: JP-SANS, tracking: 0.08em,
+            if ch.len() > 0 { upper(ch.last().body) } else { [] }),
+          text(size: P(5), fill: ACCENT, font: JP-SANS, weight: "bold")[#n],
         )
       }
     },
@@ -42,6 +60,16 @@
   show heading: set text(font: JP-SANS)
   doc
 }
+
+// --- système typographique ---------------------------------------------------
+// Trois signes, et rien d'autre : le SURTITRE (capitales espacées, en accent)
+// dit où l'on est ; le TITRE (gothique grasse) dit ce que c'est ; le FILET
+// d'accent, court, ferme l'en-tête. Plus aucun titre souligné pleine largeur :
+// c'est ce qui donnait au livre l'air d'un document de traitement de texte.
+#let surtitre(txt, encre: ACCENT) = text(
+  size: P(4.3), fill: encre, font: JP-SANS, weight: "bold", tracking: 0.1em, upper(txt),
+)
+#let filet = line(length: 9mm, stroke: 1.4pt + ACCENT)
 
 #let badge(txt, encre: INK-SOFT, fond: luma(232)) = box(
   inset: (x: 1mm, y: 0.5mm),
@@ -64,13 +92,23 @@
 // d'analyse les assemblent chacune à sa façon.
 #let boites-annotees(texte, lectures: (:), taille: P(8.4), taille-lecture: P(4.4), encre: INK, encre-lecture: INK-SOFT, police: JP-SERIF) = {
   let h-lecture = taille-lecture * 1.25
-  let boite(base, lecture) = box(stack(
-    dir: ttb,
-    spacing: 0.4mm,
-    box(height: h-lecture, align(center + bottom,
-      if lecture == none { [] } else { text(size: taille-lecture, fill: encre-lecture)[#lecture] })),
-    align(center, text(size: taille, fill: encre, font: police)[#base]),
-  ))
+  // Une lecture plus large que sa base DÉBORDE sur les voisins, d'au plus une
+  // demi-kana de chaque côté — la règle de composition japonaise (肩付き /
+  // 中付き). Une boîte qui prenait la largeur de la lecture écartait les kanji :
+  // 「いくら考 えても」, avec un trou après 考 lu かんが.
+  let boite(base, lecture) = box(context {
+    let b = text(size: taille, fill: encre, font: police)[#base]
+    let wb = measure(b).width
+    let r = if lecture == none { none } else { text(size: taille-lecture, fill: encre-lecture)[#lecture] }
+    let wr = if r == none { 0pt } else { measure(r).width }
+    let w = calc.max(wb, wr - taille-lecture)
+    stack(
+      dir: ttb,
+      spacing: 0.4mm,
+      box(width: w, height: h-lecture, if r != none { place(center + bottom, box(width: wr, r)) }),
+      box(width: w, align(center, b)),
+    )
+  })
   let morceaux = ()
   for s in segments-furigana(texte, lectures: lectures) {
     if s.lecture == none {
@@ -123,7 +161,7 @@
     // Gothique : un mincho blanc sur fond de couleur perd ses déliés.
     police: JP-SANS,
   ).join()
-  box(inset: (x: 1.6mm, y: 1mm), radius: 1.6mm, fill: couleur, context {
+  box(inset: (x: 1.5mm, y: 0.9mm), radius: 1.1mm, fill: couleur, context {
     let w-jp = measure(jp).width
     let g = text(size: P(4.3), fill: white, weight: "bold")[#t.gloss]
     let w = calc.max(w-jp, calc.min(measure(g).width, GLOSE-MAX))
@@ -160,8 +198,10 @@
 #let definitions(mots) = if mots.len() > 0 {
   v(1fr)
   block(width: 100%, breakable: false, above: 2mm, below: 0pt, {
-    line(length: 30%, stroke: 0.4pt + RULE)
-    v(0.8mm)
+    line(length: 100%, stroke: 0.4pt + GUIDE)
+    v(1mm)
+    surtitre("Vocabulaire de la page", encre: INK-SOFT)
+    v(0.6mm)
     set text(size: P(4.5))
     set par(leading: 0.45em, justify: false)
     mots.map(e => [#box[#text(size: P(5.2))[#e.mot]#h(0.6mm)#text(fill: INK-SOFT)[#e.lecture]]#h(0.8mm)#if e.sens == none { text(fill: INK-SOFT)[—] } else { e.sens }]).join([#h(1.2mm)#text(fill: RULE)[·]#h(1.2mm)])

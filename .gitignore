@@ -20,6 +20,8 @@ kanji/*.pdf
 grammaire/*.pdf
 # Sous-produit de `bun grammaire/analyses.ts` (pastilles + lexiques), régénéré à chaque composition.
 grammaire/.analyses.json
+# Zen Maru Gothic (OFL), récupérée par `bun grammaire/polices.ts`.
+.polices/
 
 # KanjiVG : tracés CC BY-SA 3.0, hors dépôt (cf. tools/kanjivg/).
 .kanjivg/

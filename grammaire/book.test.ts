@@ -106,13 +106,15 @@ describe("composition du livre de grammaire", () => {
   const dispo = spawnSync("typst", ["--version"], { encoding: "utf8" }).status === 0;
 
   test.if(dispo)(
-    "346 pages portrait 92 × 163, 20 signets de premier niveau, mise en page convergente",
+    "337 pages portrait 92 × 163, 20 signets de premier niveau, mise en page convergente",
     () => {
       const sortie = join(mkdtempSync(join(tmpdir(), "grammaire-")), "grammaire.pdf");
       // Les pastilles et lexiques sont produits par le code de l'app : même étape que
       // `bun run livre:grammaire`, sans quoi `json()` échoue sur un fichier absent.
       expect(spawnSync("bun", ["grammaire/analyses.ts"], { cwd: RACINE }).status).toBe(0);
-      const r = spawnSync("typst", ["compile", "--root", ".", "grammaire/book.typ", sortie], {
+      // Police arrondie : non bloquant hors ligne (repli), mais le compte de pages est calibré avec.
+      spawnSync("bun", ["grammaire/polices.ts"], { cwd: RACINE });
+      const r = spawnSync("typst", ["compile", "--root", ".", "--font-path", ".polices", "grammaire/book.typ", sortie], {
         cwd: RACINE,
         encoding: "utf8",
       });
@@ -126,7 +128,7 @@ describe("composition du livre de grammaire", () => {
       const b = readFileSync(sortie, "latin1");
       const boite = b.match(/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/);
       expect([Math.round(Number(boite?.[1])), Math.round(Number(boite?.[2]))]).toEqual([261, 462]);
-      expect(b.match(/\/Type *\/Page[^s]/g)?.length).toBe(346);
+      expect(b.match(/\/Type *\/Page[^s]/g)?.length).toBe(337);
       // 16 leçons + mode d'emploi, sommaire, annexe, index.
       expect(Number(b.match(/\/Outlines[\s\S]{0,200}?\/Count (\d+)/)?.[1])).toBe(20);
     },

@@ -1,14 +1,27 @@
 # 文法 — livre de leçons de grammaire pour reMarkable Paper Pro Move
 
-Un PDF de **346 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
+Un PDF de **337 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
 plein écran sans marge grise. Composé avec **Typst**, depuis `data/graph/`.
 
     bun run livre:grammaire       # → grammaire/grammaire.pdf
 
 c'est-à-dire :
 
+    bun grammaire/polices.ts      # Zen Maru Gothic → .polices/ (une fois ; gitignoré)
     bun grammaire/analyses.ts     # pastilles d'analyse + lexiques → grammaire/.analyses.json
-    typst compile --root . grammaire/book.typ grammaire/grammaire.pdf
+    typst compile --root . --font-path .polices grammaire/book.typ grammaire/grammaire.pdf
+
+## Typographie
+
+Le latin est en Libertinus ; le **japonais en gothique arrondie** (丸ゴシック) : Hiragino Maru
+Gothic sur macOS, sinon Zen Maru Gothic (OFL), récupérée par `polices.ts`. Sans réseau ni l'une
+ni l'autre, le livre compile avec les polices du cahier — il n'est plus arrondi, c'est tout. Le
+cahier de kanji, lui, reste en mincho : on y apprend à tracer, et le mincho montre les traits.
+
+Trois signes structurent chaque page : un **surtitre** (capitales espacées, en accent) dit où l'on
+est, le **titre** (gras) dit ce que c'est, un **filet** d'accent court ferme l'en-tête. Le pied de
+page porte la leçon et le numéro. Les furigana plus larges que leur kanji **débordent** d'une
+demi-kana sur les voisins au lieu d'écarter la base (règle de composition japonaise).
 
 ## Ce que contient le livre
 
@@ -84,4 +97,4 @@ Puis rendre des pages et **les regarder** :
 
     typst compile --root . --pages 4,13,26 --ppi 150 grammaire/book.typ /tmp/g-{p}.png
 
-Le compte de pages (346) dépend des polices installées (calibré : Libertinus + Noto CJK).
+Le compte de pages (337) dépend des polices installées (calibré : Libertinus + Zen Maru Gothic).
