@@ -106,7 +106,7 @@ describe("composition du livre de grammaire", () => {
   const dispo = spawnSync("typst", ["--version"], { encoding: "utf8" }).status === 0;
 
   test.if(dispo)(
-    "337 pages portrait 92 × 163, 20 signets de premier niveau, mise en page convergente",
+    "338 pages portrait 92 × 163, 20 signets de premier niveau, mise en page convergente",
     () => {
       const sortie = join(mkdtempSync(join(tmpdir(), "grammaire-")), "grammaire.pdf");
       // Les pastilles et lexiques sont produits par le code de l'app : même étape que
@@ -128,7 +128,7 @@ describe("composition du livre de grammaire", () => {
       const b = readFileSync(sortie, "latin1");
       const boite = b.match(/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/);
       expect([Math.round(Number(boite?.[1])), Math.round(Number(boite?.[2]))]).toEqual([261, 462]);
-      expect(b.match(/\/Type *\/Page[^s]/g)?.length).toBe(337);
+      expect(b.match(/\/Type *\/Page[^s]/g)?.length).toBe(338);
       // 16 leçons + mode d'emploi, sommaire, annexe, index.
       expect(Number(b.match(/\/Outlines[\s\S]{0,200}?\/Count (\d+)/)?.[1])).toBe(20);
     },

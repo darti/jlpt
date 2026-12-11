@@ -1,6 +1,6 @@
 # 文法 — livre de leçons de grammaire pour reMarkable Paper Pro Move
 
-Un PDF de **337 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
+Un PDF de **338 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
 plein écran sans marge grise. Composé avec **Typst**, depuis `data/graph/`.
 
     bun run livre:grammaire       # → grammaire/grammaire.pdf
@@ -55,6 +55,15 @@ et Typst ne fait que composer : un second découpage écrit en Typst finirait pa
 peut pas être périmé. Typst ne sait pas tester l'existence d'un fichier, donc **sans cette étape la
 compilation échoue** — voulu : un livre sans analyses compilerait sinon en silence.
 
+## Les pastilles sont composées en rangées, pas en ligne
+
+Posées dans un paragraphe, les pastilles étaient des boîtes insécables de hauteurs variables : une
+longue dérivation (「手伝う→手伝ってください」) prenait toute la largeur et la rangée ondulait. `analyse()`
+(`lib/blocs.typ`) compose donc elle-même : largeur de pastille plafonnée (le japonais se coupe
+d'abord **après la flèche**, le sens passe à la ligne), remplissage des rangées en mesurant, **une
+hauteur par rangée** (celle de la plus haute), et rangées pleines **justifiées** — sauf la dernière
+et celles qu'il faudrait trop étirer.
+
 ## Lexique : d'où vient le sens d'un mot
 
 Les décompositions écrivent leurs mots avec la lecture : `健康（けんこう）« santé »`. Le sens est la
@@ -97,4 +106,4 @@ Puis rendre des pages et **les regarder** :
 
     typst compile --root . --pages 4,13,26 --ppi 150 grammaire/book.typ /tmp/g-{p}.png
 
-Le compte de pages (337) dépend des polices installées (calibré : Libertinus + Zen Maru Gothic).
+Le compte de pages (338) dépend des polices installées (calibré : Libertinus + Zen Maru Gothic).

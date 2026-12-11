@@ -143,38 +143,109 @@
   adv: (couleur: rgb("#6a9e4f"), nom: "adverbe"),
 )
 
-// Largeur maximale du sens sous une pastille : au-delà, la glose passe à la
-// ligne plutôt que d'élargir la pastille à toute la colonne.
-#let GLOSE-MAX = 34mm
+// --- composition des pastilles ------------------------------------------------
+// Les pastilles ne sont PLUS posées en ligne dans un paragraphe : le livre
+// compose ses rangées lui-même. Deux défauts du placement en ligne :
+//   * une pastille est une boîte insécable — 「手伝う→手伝ってください」 sous son
+//     sens prenait toute la largeur, et ses voisines partaient à la ligne ;
+//   * chaque pastille avait SA hauteur (un sens sur une ligne, un autre sur
+//     trois) : la rangée ondulait, et l'œil lisait des cases dépareillées.
+// Désormais : chaque pastille a une largeur PLAFONNÉE — au-delà, le japonais
+// comme le sens passent à la ligne À L'INTÉRIEUR — puis on remplit les rangées
+// en mesurant, et toutes les pastilles d'une rangée prennent la hauteur de la
+// plus haute, contenu centré.
+#let PASTILLE-MAX = 34mm     // largeur utile maximale d'une pastille
+#let GLOSE-MIN = 9mm         // en deçà, le sens se casserait mot à mot
+#let ECART = 1.1mm           // entre deux pastilles, en ligne comme en colonne
+#let INSET = (x: 1.4mm, y: 1mm)
 
-#let pastille(t, lectures: (:)) = {
-  if t.role == "note" {
-    return box(inset: (x: 1.6mm, y: 1.2mm), radius: 1.6mm, fill: luma(228),
-      block(width: auto, text(size: P(4.6), fill: INK-SOFT, style: "italic")[#t.gloss]))
-  }
-  let couleur = ROLES.at(t.role, default: ROLES.noun).couleur
-  let jp = boites-annotees(
-    sans-lectures(t.jp),
-    lectures: lectures + lectures-de-lignes((t.jp,)),
-    taille: P(6.4), taille-lecture: P(3.6),
-    encre: white, encre-lecture: white.transparentize(15%),
-    // Gothique : un mincho blanc sur fond de couleur perd ses déliés.
-    police: JP-SANS,
-  ).join()
-  box(inset: (x: 1.5mm, y: 0.9mm), radius: 1.1mm, fill: couleur, context {
-    let w-jp = measure(jp).width
-    let g = text(size: P(4.3), fill: white, weight: "bold")[#t.gloss]
-    let w = calc.max(w-jp, calc.min(measure(g).width, GLOSE-MAX))
-    stack(dir: ttb, spacing: 0.6mm,
-      box(width: w, align(center, jp)),
-      if t.gloss != "" { box(width: w, align(center, par(leading: 0.35em, g))) },
-    )
-  })
+// Contenu d'une pastille composé à la largeur `w` : japonais annoté en haut,
+// sens dessous. Les boîtes de furigana sont jointes par un espace de largeur
+// nulle : le japonais se coupe entre deux caractères, jamais dans un mot annoté.
+#let _jp-texte(texte, t, lectures) = boites-annotees(
+  texte,
+  lectures: lectures + lectures-de-lignes((t.jp,)),
+  taille: P(6.2), taille-lecture: P(3.5),
+  encre: white, encre-lecture: white.transparentize(15%),
+  police: JP-SANS,
+)
+#let _jp(t, lectures) = _jp-texte(sans-lectures(t.jp), t, lectures)
+
+// Le japonais d'une pastille trop large se coupe d'abord APRÈS LA FLÈCHE d'une
+// dérivation (「手伝う→」/「手伝ってください」) : c'est la frontière de sens. Chaque
+// morceau reste insécable s'il tient ; sinon seulement, il se coupe entre deux
+// caractères — mieux qu'un débordement, pire que 「…くだ/さい」 évité ailleurs.
+#let _jp-coupe(t, lectures, w) = {
+  let morceaux = sans-lectures(t.jp).split("→")
+  let n = morceaux.len()
+  morceaux.enumerate().map(((i, m)) => {
+    let texte = if i + 1 < n { m + "→" } else { m }
+    let bs = _jp-texte(texte, t, lectures)
+    if measure(bs.join()).width <= w { box(bs.join()) } else { bs.join(sym.zws) }
+  }).join(sym.zws)
+}
+#let _glose(t) = text(size: P(4.2), fill: white, weight: "bold")[#t.gloss]
+#let _note(t) = text(size: P(4.5), fill: INK-SOFT, style: "italic")[#t.gloss]
+
+#let _contenu(t, lectures, w) = {
+  set par(leading: 0.35em, justify: false)
+  if t.role == "note" { return block(width: w, align(center, _note(t))) }
+  stack(dir: ttb, spacing: 0.7mm,
+    block(width: w, align(center, par(leading: 0.6mm, _jp-coupe(t, lectures, w)))),
+    if t.gloss != "" { block(width: w, align(center, _glose(t))) },
+  )
+}
+
+// Largeur utile retenue pour une pastille : celle du japonais sur une ligne, ou
+// celle du sens s'il est plus large, sans dépasser le plafond.
+#let _largeur(t, lectures) = {
+  if t.role == "note" { return calc.min(measure(_note(t)).width, PASTILLE-MAX) }
+  let wj = measure(_jp(t, lectures).join()).width
+  let wg = if t.gloss == "" { 0pt } else { measure(_glose(t)).width }
+  calc.min(calc.max(wj, calc.min(wg, calc.max(wj, GLOSE-MIN, PASTILLE-MAX * 0.75))), PASTILLE-MAX)
 }
 
 #let analyse(tokens, lectures: (:)) = if tokens.len() > 0 {
-  block(width: 100%, spacing: 2mm, par(leading: 1.2mm,
-    tokens.map(t => pastille(t, lectures: lectures)).join([#h(1mm)#sym.zws])))
+  block(width: 100%, spacing: 2mm, layout(dispo => {
+    // 1. mesurer chaque pastille à sa largeur retenue
+    let items = tokens.map(t => {
+      let w = _largeur(t, lectures)
+      (t: t, w: w, h: measure(_contenu(t, lectures, w)).height)
+    })
+    // 2. remplir les rangées
+    let rangees = ()
+    let rangee = ()
+    let x = 0pt
+    for it in items {
+      let large = it.w + 2 * INSET.x
+      if rangee.len() > 0 and x + ECART + large > dispo.width {
+        rangees.push(rangee)
+        rangee = ()
+        x = 0pt
+      }
+      x += (if rangee.len() > 0 { ECART } else { 0pt }) + large
+      rangee.push(it)
+    }
+    if rangee.len() > 0 { rangees.push(rangee) }
+    // 3. composer : une hauteur par rangée. Une rangée PLEINE est justifiée — le
+    // reliquat est réparti entre ses pastilles, qui s'alignent alors à droite
+    // comme des cases. Pas la dernière rangée, ni une rangée trop creuse : une
+    // pastille seule étirée sur toute la largeur ne ressemble plus à rien.
+    stack(dir: ttb, spacing: ECART, ..rangees.enumerate().map(((i, r)) => {
+      let h = calc.max(..r.map(it => it.h))
+      let occupe = r.map(it => it.w + 2 * INSET.x).sum() + ECART * (r.len() - 1)
+      let reste = dispo.width - occupe
+      let bonus = if i + 1 < rangees.len() and r.len() > 1 and reste < dispo.width * 0.3 { reste / r.len() } else { 0pt }
+      stack(dir: ltr, spacing: ECART, ..r.map(it => box(
+        width: it.w + 2 * INSET.x + bonus,
+        height: h + 2 * INSET.y,
+        inset: INSET,
+        radius: 1.1mm,
+        fill: if it.t.role == "note" { luma(232) } else { ROLES.at(it.t.role, default: ROLES.noun).couleur },
+        align(center + horizon, _contenu(it.t, lectures, it.w + bonus)),
+      )))
+    }))
+  }))
 }
 
 #let legende-roles = {
