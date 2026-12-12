@@ -1,6 +1,6 @@
 # 文法 — livre de leçons de grammaire pour reMarkable Paper Pro Move
 
-Un PDF de **338 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
+Un PDF de **347 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
 plein écran sans marge grise. Composé avec **Typst**, depuis `data/graph/`.
 
     bun run livre:grammaire       # → grammaire/grammaire.pdf
@@ -20,8 +20,13 @@ cahier de kanji, lui, reste en mincho : on y apprend à tracer, et le mincho mon
 
 Trois signes structurent chaque page : un **surtitre** (capitales espacées, en accent) dit où l'on
 est, le **titre** (gras) dit ce que c'est, un **filet** d'accent court ferme l'en-tête. Le pied de
-page porte la leçon et le numéro. Les furigana plus larges que leur kanji **débordent** d'une
-demi-kana sur les voisins au lieu d'écarter la base (règle de composition japonaise).
+page porte la leçon et le numéro. Les furigana sont posés par le paquet **`rubby`** (Typst Universe,
+`@preview/rubby:0.10.2`, téléchargé par Typst à la première compilation). Une lecture plus
+large que sa base élargit la base. rubby **place** la lecture sans réserver de hauteur : chaque
+caractère porte une bande vide de 1,5 lecture au-dessus de lui. Base et lecture sont mesurées
+sur le **cadre idéographique** (0,88 em / −0,12 em) : avec le cadre par défaut de Typst (hauteur
+des capitales), la lecture mordait sur le haut des kanji. rubby refuse une base déjà stylée :
+la couleur de la lecture passe par une règle `show` sur sa taille.
 
 ## Ce que contient le livre
 
@@ -29,7 +34,7 @@ demi-kana sur les voisins au lieu d'écarter la base (règle de composition japo
 |---|---|
 | Liminaire | titre, mode d'emploi (avec la légende des couleurs), sommaire |
 | Par leçon (16) | **panorama** des points avec leur sens ; une **fiche par point** ; un **auto-test** ; le **vocabulaire** de la leçon |
-| Fiche | forme, niveau, variantes, sens, construction ; chaque exemple avec furigana (sans romaji), traduction et **l'analyse en pastilles colorées** ; en **bas de page**, la définition de tous les mots des exemples, dans l'ordre de lecture |
+| Fiche | forme, niveau, variantes, sens, construction ; chaque exemple avec furigana (sans romaji), traduction et **l'analyse en pastilles colorées** ; en **bas de page**, la définition de tous les mots des exemples, en deux colonnes (mot avec furigana | sens), lues de haut en bas |
 | Auto-test | une phrase française par point, à traduire ; le corrigé est la page de la fiche (renvoi exact) |
 | Vocabulaire | tous les mots des exemples de la leçon, mot · lecture · sens, en ordre des kana |
 | Annexe | les 131 points du référentiel qu'aucune leçon n'enseigne encore, par niveau |
@@ -106,4 +111,4 @@ Puis rendre des pages et **les regarder** :
 
     typst compile --root . --pages 4,13,26 --ppi 150 grammaire/book.typ /tmp/g-{p}.png
 
-Le compte de pages (338) dépend des polices installées (calibré : Libertinus + Zen Maru Gothic).
+Le compte de pages (347) dépend des polices installées (calibré : Libertinus + Zen Maru Gothic).

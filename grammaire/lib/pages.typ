@@ -173,7 +173,7 @@
   grid(
     columns: (5mm, 1fr),
     align: (left + top, left + top),
-    pad(top: P(4.4) * 1.25 + 0.4mm, box(width: 3.8mm, height: 3.8mm, radius: 1.9mm, fill: ACCENT,
+    pad(top: P(4.4) * 1.5, box(width: 3.8mm, height: 3.8mm, radius: 1.9mm, fill: ACCENT,
       align(center + horizon, text(size: P(4.6), fill: white, font: JP-SANS, weight: "bold")[#(i + 1)]))),
     phrase(f(e, "jlpt:jp"), lectures: lectures-de(e)),
   )

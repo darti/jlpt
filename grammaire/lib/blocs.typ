@@ -1,5 +1,6 @@
 #import "/kanji/lib/theme.typ": INK, INK-SOFT, RULE, GUIDE, ACCENT, P, rule
 #import "/kanji/lib/theme.typ": JP-SERIF as _CAHIER-SERIF
+#import "@preview/rubby:0.10.2": get-ruby
 
 // --- polices : japonais en gothique ARRONDIE (丸ゴシック) ----------------------
 // Le cahier de kanji reste en mincho : c'est la forme de référence d'un
@@ -91,23 +92,26 @@
 // Rend la LISTE des boîtes d'un texte annoté ; `phrase` et les pastilles
 // d'analyse les assemblent chacune à sa façon.
 #let boites-annotees(texte, lectures: (:), taille: P(8.4), taille-lecture: P(4.4), encre: INK, encre-lecture: INK-SOFT, police: JP-SERIF) = {
-  let h-lecture = taille-lecture * 1.25
-  // Une lecture plus large que sa base DÉBORDE sur les voisins, d'au plus une
-  // demi-kana de chaque côté — la règle de composition japonaise (肩付き /
-  // 中付き). Une boîte qui prenait la largeur de la lecture écartait les kanji :
-  // 「いくら考 えても」, avec un trou après 考 lu かんが.
-  let boite(base, lecture) = box(context {
-    let b = text(size: taille, fill: encre, font: police)[#base]
-    let wb = measure(b).width
-    let r = if lecture == none { none } else { text(size: taille-lecture, fill: encre-lecture)[#lecture] }
-    let wr = if r == none { 0pt } else { measure(r).width }
-    let w = calc.max(wb, wr - taille-lecture)
-    stack(
-      dir: ttb,
-      spacing: 0.4mm,
-      box(width: w, height: h-lecture, if r != none { place(center + bottom, box(width: wr, r)) }),
-      box(width: w, align(center, b)),
-    )
+  // Les lectures sont posées par le paquet `rubby` (Typst Universe). Il les
+  // PLACE au-dessus de la base sans réserver de hauteur : chaque morceau porte
+  // donc une bande vide de 1,5 lecture au-dessus de lui (rubby pose la lecture
+  // à −1,5 × sa hauteur du haut de la base), identique pour tous — la ligne
+  // garde une hauteur constante, annotée ou non.
+  //
+  // Base et lecture sont mesurées sur le CADRE IDÉOGRAPHIQUE (0,88 em au-dessus
+  // de la ligne de base, 0,12 em dessous), pas sur la hauteur des capitales —
+  // le défaut de Typst. Un kanji monte bien au-dessus d'une capitale latine :
+  // avec le cadre par défaut, la lecture posée « au-dessus » mordait sur lui.
+  //
+  // rubby refuse une base ou une lecture déjà stylée (`text(fill: …)[…]`) : la
+  // couleur de la lecture passe par une règle `show` sur SA taille, que rubby
+  // fixe explicitement.
+  let ruby = get-ruby(size: taille-lecture)
+  let bande = taille-lecture * 1.5
+  let boite(base, lecture) = box(inset: (top: bande), {
+    set text(size: taille, fill: encre, font: police, top-edge: 0.88em, bottom-edge: -0.12em)
+    show text.where(size: taille-lecture): set text(fill: encre-lecture)
+    if lecture == none { base } else { ruby(lecture, base) }
   })
   let morceaux = ()
   for s in segments-furigana(texte, lectures: lectures) {
@@ -274,7 +278,33 @@
     surtitre("Vocabulaire de la page", encre: INK-SOFT)
     v(0.6mm)
     set text(size: P(4.5))
-    set par(leading: 0.45em, justify: false)
-    mots.map(e => [#box[#text(size: P(5.2))[#e.mot]#h(0.6mm)#text(fill: INK-SOFT)[#e.lecture]]#h(0.8mm)#if e.sens == none { text(fill: INK-SOFT)[—] } else { e.sens }]).join([#h(1.2mm)#text(fill: RULE)[·]#h(1.2mm)])
+    set par(leading: 0.4em, justify: false)
+    // Deux colonnes remplies de HAUT EN BAS (on lit une colonne, puis l'autre),
+    // chacune en deux sous-colonnes alignées : le mot avec ses furigana,
+    // puis le sens. Une seule grille (mot | sens | mot | sens) : les sens
+    // s'alignent d'une ligne à l'autre. `columns()` dans un bloc à hauteur
+    // automatique ne répartirait rien — tout tomberait dans la première.
+    // La lecture en furigana (rubby), alignée kanji par kanji comme dans les
+    // phrases : 引き受ける porte ひ et う, pas ひきうける sur tout le mot.
+    let mot(e) = boites-annotees(
+      e.mot,
+      lectures: lectures-de-lignes((e.mot + "（" + e.lecture + "）",)),
+      taille: P(5.4), taille-lecture: P(3.3),
+    ).join()
+    // Le sens descend de la bande des furigana : il s'aligne sur le mot.
+    let sens(e) = pad(top: P(3.3) * 1.5 + 0.3mm, if e.sens == none { text(fill: INK-SOFT)[—] } else { e.sens })
+    let n = calc.ceil(mots.len() / 2)
+    let cellules = ()
+    for i in range(n) {
+      for e in (mots.at(i), mots.at(n + i, default: none)) {
+        if e == none { cellules += ([], []) } else { cellules += (mot(e), sens(e)) }
+      }
+    }
+    grid(
+      columns: (auto, 1fr, auto, 1fr),
+      column-gutter: (1.4mm, 3mm, 1.4mm),
+      row-gutter: 1.6mm,
+      ..cellules,
+    )
   })
 }
