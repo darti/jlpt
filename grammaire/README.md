@@ -1,6 +1,6 @@
 # 文法 — livre de leçons de grammaire pour reMarkable Paper Pro Move
 
-Un PDF de **347 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
+Un PDF de **346 pages** au format **92 × 163 mm** — la dalle exacte du Paper Pro Move, affichée
 plein écran sans marge grise. Composé avec **Typst**, depuis `data/graph/`.
 
     bun run livre:grammaire       # → grammaire/grammaire.pdf
@@ -34,7 +34,7 @@ la couleur de la lecture passe par une règle `show` sur sa taille.
 |---|---|
 | Liminaire | titre, mode d'emploi (avec la légende des couleurs), sommaire |
 | Par leçon (16) | **panorama** des points avec leur sens ; une **fiche par point** ; un **auto-test** ; le **vocabulaire** de la leçon |
-| Fiche | forme, niveau, variantes, sens, construction ; chaque exemple avec furigana (sans romaji), traduction et **l'analyse en pastilles colorées** ; en **bas de page**, la définition de tous les mots des exemples, en deux colonnes (mot avec furigana | sens), lues de haut en bas |
+| Fiche | forme, niveau, variantes, sens, construction ; chaque exemple avec furigana (sans romaji), traduction et **l'analyse en pastilles colorées** ; en **bas de page**, la définition de tous les mots des exemples, en trois colonnes (mot avec furigana | sens), lues de haut en bas |
 | Auto-test | une phrase française par point, à traduire ; le corrigé est la page de la fiche (renvoi exact) |
 | Vocabulaire | tous les mots des exemples de la leçon, mot · lecture · sens, en ordre des kana |
 | Annexe | les 131 points du référentiel qu'aucune leçon n'enseigne encore, par niveau |
@@ -111,4 +111,13 @@ Puis rendre des pages et **les regarder** :
 
     typst compile --root . --pages 4,13,26 --ppi 150 grammaire/book.typ /tmp/g-{p}.png
 
-Le compte de pages (347) dépend des polices installées (calibré : Libertinus + Zen Maru Gothic).
+Le compte de pages (346) dépend des polices installées (calibré : Libertinus + Zen Maru Gothic).
+
+## Téléchargement depuis l'app
+
+Le PDF n'est pas versionné : `deploy.yml` installe Typst (release GitHub), lance
+`bun run livre:grammaire`, puis `tools/copy-static.mjs` le livre en `livres/grammaire-n3.pdf`
+(table `LIVRES`, que lit aussi `scripts/dev.ts`). L'accueil du Cours (`CoursHub`) porte le lien.
+Le service worker sert `livres/*.pdf` en **network-first** : en cache-first, le premier
+téléchargement resterait figé chez le client. L'étape est non bloquante : un échec de Typst ne
+doit pas empêcher de déployer l'app.

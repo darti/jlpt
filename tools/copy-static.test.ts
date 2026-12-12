@@ -80,3 +80,21 @@ test("sw.js traite les .jsonld en network-first, pas en cache-first", () => {
   const isData = /const isData = ([\s\S]*?);\n/.exec(sw)?.[1] ?? "";
   expect(isData).toContain(".jsonld");
 });
+
+// --- livres PDF téléchargeables ---------------------------------------------------
+// Le lien de l'app (CoursHub), la table LIVRES (build + dev) et le service worker doivent
+// désigner le même chemin : un écart donne un 404 ou un PDF figé, dans un seul contexte.
+test("le lien du livre de grammaire est livré par copy-static, et fabriqué par livre:grammaire", async () => {
+  const { LIVRES } = await import("./copy-static.mjs");
+  const { LIVRE_GRAMMAIRE } = await import("../src/features/cours/CoursHub.tsx");
+  const source = (LIVRES as Record<string, string>)[LIVRE_GRAMMAIRE];
+  expect(source, `${LIVRE_GRAMMAIRE} absent de LIVRES`).toBeDefined();
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  expect(pkg.scripts["livre:grammaire"]).toContain(source);
+});
+
+test("le service worker sert les livres en network-first (sinon PDF figé chez le client)", () => {
+  const sw = readFileSync("sw.js", "utf8");
+  expect(sw).toContain("'/livres/'");
+  expect(sw).toMatch(/if \(isHTML \|\| isData \|\| isLivre\)/);
+});

@@ -6,7 +6,7 @@
      au bundle courant → plantage (category.groups.map sur undefined). Repli cache hors ligne ;
    - autres ressources same-origin (icônes, manifest, bundle hashé) : cache-first avec mise à jour ;
    - tout le cross-origin (api.github.com, etc.) : réseau direct. */
-const CACHE = 'jlpt-n3-v118';
+const CACHE = 'jlpt-n3-v119';
 const SHELL = [
   './',
   'index.html',
@@ -77,8 +77,11 @@ self.addEventListener('fetch', e => {
   // exactement la panne décrite en tête de ce fichier. `.jsonld` ne finit pas par `.json`.
   const isData = url.pathname.includes('/data/')
     && (url.pathname.endsWith('.json') || url.pathname.endsWith('.jsonld'));
+  // Les livres PDF (livres/*.pdf) sont régénérés à chaque déploiement : en cache-first,
+  // le premier téléchargement resterait figé chez le client jusqu'au prochain bump de CACHE.
+  const isLivre = url.pathname.includes('/livres/') && url.pathname.endsWith('.pdf');
 
-  if (isHTML || isData) {
+  if (isHTML || isData || isLivre) {
     // network-first ; on ne met en cache QUE les réponses OK (jamais un 404 → pas de
     // garbage servi hors ligne). En cas d'échec réseau, on sert le cache (repli index.html
     // UNIQUEMENT pour une navigation — jamais pour un asset comme dict.js ou un data/*.json).

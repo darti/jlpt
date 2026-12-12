@@ -279,9 +279,9 @@
     v(0.6mm)
     set text(size: P(4.5))
     set par(leading: 0.4em, justify: false)
-    // Deux colonnes remplies de HAUT EN BAS (on lit une colonne, puis l'autre),
+    // Trois colonnes remplies de HAUT EN BAS (on lit une colonne, puis l'autre),
     // chacune en deux sous-colonnes alignées : le mot avec ses furigana,
-    // puis le sens. Une seule grille (mot | sens | mot | sens) : les sens
+    // puis le sens. Une seule grille (mot | sens × 3) : les sens
     // s'alignent d'une ligne à l'autre. `columns()` dans un bloc à hauteur
     // automatique ne répartirait rien — tout tomberait dans la première.
     // La lecture en furigana (rubby), alignée kanji par kanji comme dans les
@@ -293,18 +293,18 @@
     ).join()
     // Le sens descend de la bande des furigana : il s'aligne sur le mot.
     let sens(e) = pad(top: P(3.3) * 1.5 + 0.3mm, if e.sens == none { text(fill: INK-SOFT)[—] } else { e.sens })
-    let n = calc.ceil(mots.len() / 2)
-    let cellules = ()
-    for i in range(n) {
-      for e in (mots.at(i), mots.at(n + i, default: none)) {
-        if e == none { cellules += ([], []) } else { cellules += (mot(e), sens(e)) }
-      }
-    }
+    // Trois colonnes de largeur ÉGALE, chacune sa propre grille mot | sens :
+    // une grille unique à six colonnes donnait des colonnes de largeurs
+    // inégales, poussées par le mot le plus long (天気予報).
+    let k = 3
+    let n = calc.ceil(mots.len() / k)
+    let colonne(es) = grid(
+      columns: (auto, 1fr), column-gutter: 1mm, row-gutter: 1.6mm,
+      ..es.map(e => (mot(e), sens(e))).flatten(),
+    )
     grid(
-      columns: (auto, 1fr, auto, 1fr),
-      column-gutter: (1.4mm, 3mm, 1.4mm),
-      row-gutter: 1.6mm,
-      ..cellules,
+      columns: (1fr,) * k, column-gutter: 2.4mm,
+      ..range(k).map(c => colonne(mots.slice(calc.min(c * n, mots.len()), calc.min((c + 1) * n, mots.len())))),
     )
   })
 }

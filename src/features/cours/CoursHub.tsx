@@ -34,6 +34,21 @@ export function CoursHub({
           );
         })}
       </div>
+      {/* Le livre est fabriqué par Typst au déploiement (deploy.yml) et livré par
+          tools/copy-static.mjs (table LIVRES) : chemin RELATIF, l'app vit sous /jlpt/. */}
+      <a
+        href={LIVRE_GRAMMAIRE}
+        download="JLPT-N3-grammaire.pdf"
+        className={`${TILE} flex flex-col gap-1 no-underline`}
+      >
+        <span className="text-fg font-bold">Livre de grammaire (PDF)</span>
+        <span className="text-fg-muted text-meta">
+          Les 16 leçons, exemples analysés et vocabulaire, au format reMarkable Paper Pro Move
+        </span>
+      </a>
     </div>
   );
 }
+
+/** Chemin servi du livre — clé de `LIVRES` dans tools/copy-static.mjs. */
+export const LIVRE_GRAMMAIRE = "livres/grammaire-n3.pdf";

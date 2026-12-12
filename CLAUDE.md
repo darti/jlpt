@@ -315,6 +315,8 @@ code touché.
   `tools/copy-static.mjs` (`ROOT` / `isServedData` → build + prod ; gardé par `copy-static.test.ts`),
   `scripts/dev.ts` `STATIC_FILES` (allowlist du serveur de dev → sinon 404 en `bun run dev` seulement),
   et `sw.js` `SHELL` (précache PWA → sinon absent hors ligne seulement).
+  Les **livres PDF** (`livres/*.pdf`, fabriqués par Typst au déploiement) passent par la table
+  `LIVRES` de `copy-static.mjs`, lue aussi par `scripts/dev.ts` ; `sw.js` les sert en network-first.
 - **Lire / écrire un document du graphe passe par `tools/graph/jsonld.mjs`** : `GRAPH_DIR`,
   `graphPath(nom)`, `readJson(p)`, `readGraph(p)` → `{ doc, subjects }`, `writeGraph(p, doc, sujets)`.
   ⚠ Le format d'écriture (**indentation 1, saut de ligne final**, japonais en clair) était retapé

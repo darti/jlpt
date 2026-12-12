@@ -46,6 +46,20 @@ jobs:
           # Inventaire unique partagé avec le serveur local (`bunx serve _site`) : plus de dérive.
           bun run build
 
+      - name: Livre de grammaire (PDF reMarkable, Typst)
+        # Téléchargeable depuis l'app (Cours → « Livre de grammaire »). Typst est pris sur sa
+        # release GitHub, le paquet rubby (furigana) sur Typst Universe, la police Zen Maru Gothic
+        # par grammaire/polices.ts. Puis copy-static relivre _site/ avec livres/grammaire-n3.pdf
+        # (table LIVRES). Non bloquant : un échec ici ne doit pas empêcher de déployer l'app —
+        # le lien renverrait alors un 404 jusqu'au déploiement suivant.
+        continue-on-error: true
+        run: |
+          curl -fsSL https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_64-unknown-linux-musl.tar.xz \
+            | tar -xJ -C "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/typst-x86_64-unknown-linux-musl:$PATH"
+          bun run livre:grammaire
+          bun tools/copy-static.mjs
+
       - name: Téléverser l'artefact
         uses: actions/upload-pages-artifact@v3
         with:

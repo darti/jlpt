@@ -5,6 +5,7 @@
 // The Tailwind CLI compiles the token CSS separately — bun-plugin-tailwind is
 // incompatible with Bun's runtime bundler, so the CLI is the working path.
 import index from "../index.html";
+import { LIVRES } from "../tools/copy-static.mjs";
 
 // The still-vanilla files served statically. EXACT allowlist so no user-controlled
 // path ever reaches the filesystem (no traversal, no dotfile/.git/.env exposure).
@@ -46,6 +47,12 @@ const server = Bun.serve({
     const path = new URL(req.url).pathname;
     if (STATIC_FILES.has(path)) {
       const file = Bun.file("." + path);
+      if (await file.exists()) return new Response(file);
+    }
+    // Livres PDF : même table que le build (tools/copy-static.mjs), chemin servi → source.
+    const livre = LIVRES[path.slice(1)];
+    if (livre) {
+      const file = Bun.file(livre);
       if (await file.exists()) return new Response(file);
     }
     return new Response("Not found", { status: 404 });
